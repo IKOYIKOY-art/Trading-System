@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAPADAP TRADING: Advanced Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            user-select: none;
+        }
+        body {
+            background-color: #0b0e11;
+            color: #eaecef;
+            padding: 10px;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            border: 1px solid #d4af37;
+            background: #151a21;
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #d4af37;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .logo { color: #d4af37; font-weight: 900; font-size: 1.3rem; letter-spacing: 1.5px; }
+        
+        /* Wallet UI Panel */
+        .wallet-panel {
+            background: #1e2329;
+            border: 1px solid #2b3139;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+        .wallet-header {
+            font-size: 0.75rem;
+            color: #848e9c;
+            margin-bottom: 4px;
+        }
+        .balances-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .balance-amount { font-size: 1.15rem; font-weight: bold; color: #ffd700; }
+        .wallet-actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-wallet {
+            flex: 1;
+            padding: 7px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border: 1px solid #474d57;
+            border-radius: 4px;
+            background: #2b3139;
+            color: #fff;
+            cursor: pointer;
+        }
+        .btn-wallet:active { background: #363e4a; }
+
+        .ticker-select {
+            width: 100%; background: #2b3139; color: #eaecef; border: 1px solid #474d57;
+            padding: 10px; border-radius: 6px; font-size: 1rem; margin-bottom: 10px;
+            outline: none;
+        }
+        
+        .market-summary { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .price-large { font-size: 1.6rem; font-weight: bold; }
+        .up-color { color: #0ecb81; }
+        .down-color { color: #f6465d; }
+        
+        .chart-container { 
+            width: 100%; 
+            background: #12161a; 
+            border-radius: 8px; 
+            margin-bottom: 10px; 
+            border: 1px solid #2b3139; 
+            position: relative;
+        }
+        canvas { display: block; width: 100%; height: 160px; }
+
+        #news-banner {
+            background: #1f1a05; border: 1px solid #ffd700; color: #ffd700;
+            padding: 6px 10px; border-radius: 4px; font-size: 0.8rem; margin-bottom: 10px;
+            text-align: center; font-style: italic;
+        }
+
+        .input-group {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+        }
+        .control-box { display: flex; flex-direction: column; }
+        .control-box label { font-size: 0.7rem; color: #848e9c; margin-bottom: 2px; }
+        .control-box input, .control-box select {
+            background: #1e2329; border: 1px solid #474d57; color: #fff;
+            padding: 6px; border-radius: 4px; font-size: 0.85rem; outline: none;
+        }
+
+        .order-book {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+            background: #11151a; padding: 6px; border-radius: 6px; font-size: 0.75rem; margin-bottom: 12px;
+        }
+        .ob-side h4 { font-size: 0.75rem; margin-bottom: 4px; color: #848e9c; text-align: center;}
+        .ob-row { display: flex; justify-content: space-between; padding: 1px 0; font-family: monospace; }
+
+        .trade-panel { display: flex; gap: 10px; margin-bottom: 15px; }
+        .btn { flex: 1; padding: 10px; border: none; border-radius: 6px; font-size: 0.95rem; font-weight: bold; color: #fff; cursor: pointer; }
+        .btn-buy { background-color: #0ecb81; }
+        .btn-sell { background-color: #f6465d; }
+
+        .portfolio-section h3 { font-size: 0.9rem; color: #d4af37; margin-bottom: 6px; border-bottom: 1px solid #2b3139; padding-bottom: 4px;}
+        .pos-card {
+            background: #1c2127; border-left: 4px solid #ffd700; padding: 8px;
+            border-radius: 4px; margin-bottom: 6px; font-size: 0.8rem;
+        }
+        .pos-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 4px;}
+        .pos-details { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; color: #848e9c; }
+
+        /* Custom Banking Modal Overlay */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: flex; justify-content: center;
+            align-items: center; z-index: 1000; opacity: 0; pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            background: #191f26; border: 1px solid #d4af37; width: 90%; max-width: 360px;
+            border-radius: 12px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            text-align: center;
+        }
+        .modal-box h3 { margin-bottom: 12px; font-size: 1.1rem; color: #ffd700; }
+        .modal-box input {
+            width: 100%; background: #11151a; border: 1px solid #474d57; padding: 10px;
+            border-radius: 6px; color: #fff; margin-bottom: 15px; outline: none; font-size: 1rem;
+            text-align: center;
+        }
+        .modal-buttons { display: flex; gap: 10px; }
+        .btn-m { flex: 1; padding: 10px; border-radius: 6px; font-weight: bold; border: none; cursor: pointer; }
+        .btn-m-confirm { background: #ffd700; color: #000; }
+        .btn-m-cancel { background: #2b3139; color: #fff; }
+
+        /* Live Processing/Terminal UI Screens */
+        #processing-screen { display: none; margin: 15px 0; }
+        .live-log {
+            font-family: monospace; font-size: 0.75rem; color: #0ecb81;
+            text-align: left; background: #0b0e11; padding: 10px;
+            border-radius: 6px; border: 1px solid #2b3139; height: 90px;
+            overflow-y: auto; margin-top: 10px; line-height: 1.4;
+        }
+
+        .spinner {
+            border: 3px solid rgba(255,215,0,0.1); border-top: 3px solid #ffd700;
+            border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite;
+            margin: 0 auto 15px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="logo">DAPADAP TRADING</div>
+        </header>
+
+        <!-- Balance Display -->
+        <div class="wallet-panel">
+            <div class="balances-grid">
+                <div>
+                    <div class="wallet-header">AVAILABLE FIAT</div>
+                    <div class="balance-amount">$<span id="fiat-balance">10000.00</span></div>
+                </div>
+                <div>
+                    <div class="wallet-header">LOCKED MARGIN</div>
+                    <div class="balance-amount" style="color: #848e9c;">$<span id="locked-balance">0.00</span></div>
+                </div>
+            </div>
+            <div class="wallet-actions">
+                <button class="btn-wallet" onclick="openWalletModal('DEPOSIT')">➕ DEPOSIT</button>
+                <button class="btn-wallet" onclick="openWalletModal('WITHDRAW')">📤 WITHDRAW</button>
+            </div>
+        </div>
+
+        <select class="ticker-select" id="asset-selector" onchange="changeAsset()">
+            <option value="BTC">BTC / USD (Bitcoin)</option>
+            <option value="GOLD">XAU / USD (Gold Bullion)</option>
+            <option value="TSLA">TSLA / USD (Tesla Motors)</option>
+        </select>
+
+        <div class="market-summary">
+            <div>
+                <div class="price-large up-color" id="live-price">$0.00</div>
+                <div id="price-change" style="font-size: 0.8rem;">+0.00%</div>
+            </div>
+            <div style="text-align: right; font-size: 0.8rem; color: #848e9c;">
+                <div>High: <span id="high-val" style="color: #eaecef">$0.00</span></div>
+                <div>Low: <span id="low-val" style="color: #eaecef">$0.00</span></div>
+            </div>
+        </div>
+
+        <div id="news-banner">⚡ MARKET BREAKING: DAPADAP Trading systems fully operational.</div>
+
+        <!-- Dynamic Chart Box -->
+        <div class="chart-container">
+            <canvas id="cryptoChart"></canvas>
+        </div>
+
+        <div class="input-group">
+            <div class="control-box">
+                <label>LEVERAGE</label>
+                <select id="leverage-input">
+                    <option value="1">1x (No Margin)</option>
+                    <option value="5">5x Margin</option>
+                    <option value="10">10x Margin</option>
+                    <option value="20">20x High-Risk</option>
+                </select>
+            </div>
+            <div class="control-box">
+                <label>SIZE (Units)</label>
+                <input type="number" id="size-input" value="1" min="0.1" step="0.1">
+            </div>
+            <div class="control-box">
+                <label>TAKE PROFIT (TP Price)</label>
+                <input type="number" id="tp-input" placeholder="Target">
+            </div>
+            <div class="control-box">
+                <label>STOP LOSS (SL Price)</label>
+                <input type="number" id="sl-input" placeholder="Floor">
+            </div>
+        </div>
+
+        <div class="order-book">
+            <div class="ob-side">
+                <h4 class="up-color">Bids (Buy Walls)</h4>
+                <div id="bids-list"></div>
+            </div>
+            <div class="ob-side">
+                <h4 class="down-color">Asks (Sell Walls)</h4>
+                <div id="asks-list"></div>
+            </div>
+        </div>
+
+        <div class="trade-panel">
+            <button class="btn btn-buy" onclick="openPosition('LONG')">BUY / LONG</button>
+            <button class="btn btn-sell" onclick="openPosition('SHORT')">SELL / SHORT</button>
+        </div>
+
+        <!-- Position Tracker Block -->
+        <div class="portfolio-section">
+            <h3>ACTIVE POSITIONS</h3>
+            <div id="positions-list"></div>
+        </div>
+
+        <!-- Dynamic Ledger History Log Panel -->
+        <div class="portfolio-section" style="margin-top: 15px;">
+            <h3>TRANSACTION HISTORY</h3>
+            <div id="history-list" style="max-height: 160px; overflow-y: auto; font-family: monospace; font-size: 0.8rem;">
+                <!-- System updates push items here automatically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Gateway Pipeline Overlay -->
+    <div class="modal-overlay" id="wallet-modal">
+        <div class="modal-box">
+            <h3 id="modal-title">Secure Transaction Gateway</h3>
+            
+            <div id="modal-body-setup">
+                <p style="font-size:0.8rem; color:#848e9c; margin-bottom:12px;" id="modal-desc">Configure variables parameters below:</p>
+                <input type="number" id="wallet-amount" placeholder="Amount ($USD)" min="1">
+            </div>
+
+            <div id="processing-screen">
+                <div class="spinner"></div>
+                <div id="processing-subtitle" style="font-size:0.85rem; font-weight:bold; color:#ffd700;">TRANSACTION INITIALIZED</div>
+                <div class="live-log" id="terminal-logs"></div>
+            </div>
+
+            <div class="modal-buttons" id="modal-actions-box">
+                <button class="btn-m btn-m-confirm" id="main-modal-btn" onclick="processWalletAction()">CONFIRM</button>
+                <button class="btn-m btn-m-cancel" id="cancel-modal-btn" onclick="closeWalletModal()">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let availableCash = 10000.00;
+        let lockedMargin = 0.00;
+        let positions = [];
+        let transactionHistory = [];
+        let modalMode = 'DEPOSIT'; 
+        
+        const assets = {
+            BTC: { price: 62000, history: [], initial: 62000 },
+            GOLD: { price: 2300, history: [], initial: 2300 },
+            TSLA: { price: 175, history: [], initial: 175 }
+        };
+
+        let currentAsset = 'BTC';
+        const canvas = document.getElementById('cryptoChart');
+        const ctx = canvas.getContext('2d');
+
+        // Populate baseline matrix candlesticks data array
+        Object.keys(assets).forEach(key => {
+            let base = assets[key].price;
+            for(let i=0; i<24; i++) {
+                let open = base;
+                let close = base + (Math.random() - 0.49) * (base * 0.015);
+                let high = Math.max(open, close) + (Math.random() * (base * 0.005));
+                let low = Math.min(open, close) - (Math.random() * (base * 0.005));
+                assets[key].history.push({ open, high, low, close });
+                base = close;
+            }
+            assets[key].price = base;
+        });
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = 160;
+            renderChart();
+        }
+
+        function tickSystem() {
+            Object.keys(assets).forEach(key => {
+                const asset = assets[key];
+                const lastCandle = asset.history[asset.history.length - 1];
+                const tickChange = (Math.random() - 0.495) * 0.004;
+                asset.price *= (1 + tickChange);
+                
+                lastCandle.close = asset.price;
+                if(asset.price > lastCandle.high) lastCandle.high = asset.price;
+                if(asset.price < lastCandle.low) lastCandle.low = asset.price;
+            });
+
+            if(Math.floor(Date.now() / 1000) % 7 === 0) {
+                Object.keys(assets).forEach(key => {
+                    const asset = assets[key];
+                    const open = asset.price;
+                    asset.history.push({ open: open, high: open, low: open, close: open });
+                    if(asset.history.length > 24) asset.history.shift();
+                });
+            }
+
+            if(Math.random() < 0.08) generateNews();
+            evaluateActivePositions();
+            updateUI();
+            renderChart();
+            generateOrderBook();
+        }
+
+        // --- Immersive Processing Window Infrastructure ---
+        function openWalletModal(type) {
+            modalMode = type;
+            document.getElementById('wallet-amount').value = '';
+            document.getElementById('modal-title').innerText = type === 'DEPOSIT' ? '💳 DEPOSIT ASSETS' : '📤 SECURE WITHDRAWAL';
+            document.getElementById('modal-desc').innerText = type === 'DEPOSIT' ? 'Specify the amount of USD to allocate into this local system node balance:' : 'Specify the amount of cash to route outward back to your secure storage asset account:';
+            
+            document.getElementById('modal-body-setup').style.display = 'block';
+            document.getElementById('processing-screen').style.display = 'none';
+            
+            const mainBtn = document.getElementById('main-modal-btn');
+            mainBtn.style.display = 'block';
+            mainBtn.innerText = "CONFIRM";
+            mainBtn.setAttribute("onclick", "processWalletAction()");
+            document.getElementById('cancel-modal-btn').style.display = 'block';
+            
+            document.getElementById('wallet-modal').classList.add('active');
+        }
+
+        function closeWalletModal() {
+            document.getElementById('wallet-modal').classList.remove('active');
+        }
+
+        function addTerminalLog(text, delay, element) {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    element.innerHTML += `> ${text}<br>`;
+                    element.scrollTop = element.scrollHeight;
+                    resolve();
+                }, delay);
+            });
+        }
+
+        function addHistoryEntry(type, amount) {
+            const timestamp = new Date().toLocaleTimeString();
+            const txID = `TX-${Math.floor(Math.random() * 900000 + 100000)}`;
+            transactionHistory.unshift({ time: timestamp, type: type, amount: amount, id: txID });
+            renderHistoryLog();
+        }
+
+        function renderHistoryLog() {
+            const historyBox = document.getElementById('history-list');
+            historyBox.innerHTML = '';
+            
+            if (transactionHistory.length === 0) {
+                historyBox.innerHTML = '<div style="color: #848e9c; text-align: center; padding: 10px;">No transaction logs recorded.</div>';
+                return;
+            }
+            
+            transactionHistory.forEach(item => {
+                const isDeposit = item.type === 'DEPOSIT';
+                const sign = isDeposit ? "+" : "-";
+                const color = isDeposit ? "#0ecb81" : "#f6465d";
+                
+                historyBox.innerHTML += `
+                    <div style="display: flex; justify-content: space-between; background: #1c2127; padding: 6px; margin-bottom: 4px; border-radius: 4px; border-left: 3px solid ${color}">
+                        <div>
+                            <span style="color: #848e9c;">[${item.time}]</span> 
+                            <span style="font-weight: bold; color: ${color}">${item.type}</span>
+                            <br><span style="font-size: 0.7rem; color: #848e9c;">Ref: ${item.id}</span>
+                        </div>
+                        <div style="color: ${color}; font-weight: bold; align-self: center; font-size: 0.9rem;">
+                            ${sign}$${item.amount.toFixed(2)}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        async function processWalletAction() {
+            const val = parseFloat(document.getElementById('wallet-amount').value);
+            if(isNaN(val) || val <= 0) return alert("Please clarify numerical validation inputs.");
+
+            if(modalMode === 'WITHDRAW' && val > availableCash) {
+                return alert("Liquidity Error: Overdraft transaction rejected!");
+            }
+
+            document.getElementById('modal-body-setup').style.display = 'none';
+            document.getElementById('modal-actions-box').style.display = 'flex';
+            document.getElementById('main-modal-btn').style.display = 'none';
+            document.getElementById('cancel-modal-btn').style.display = 'none';
+            
+            const procScreen = document.getElementById('processing-screen');
+            const subTitle = document.getElementById('processing-subtitle');
+            const logsBox = document.getElementById('terminal-logs');
+            
+            procScreen.style.display = 'block';
+            logsBox.innerHTML = '';
+
+            document.getElementById('modal-title').innerText = modalMode === 'DEPOSIT' ? 'Securing Deposit Link...' : 'Routing Withdrawal Node...';
+            subTitle.innerText = "CONNECTING SECURE ENDPOINTS...";
+
+            await addTerminalLog("Establishing secure ledger handshake with protocol grids...", 300, logsBox);
+            await addTerminalLog("Ping terminal infrastructure: ACTIVE (18ms)", 300, logsBox);
+            subTitle.innerText = "VERIFYING LEDGER ENTRIES...";
+            await addTerminalLog(`Encrypting ledger package amount: $${val.toFixed(2)} USD`, 400, logsBox);
+            await addTerminalLog("Passing standard validation anti-fraud clearing scans...", 400, logsBox);
+            subTitle.innerText = "SYNCHRONIZING ASSETS...";
+            await addTerminalLog("Writing ledger changes to terminal nodes...", 500, logsBox);
+            await addTerminalLog("Settling localized framework metrics safely...", 300, logsBox);
+
+            // Execute local engine balance changes
+            if(modalMode === 'DEPOSIT') {
+                availableCash += val;
+                addHistoryEntry('DEPOSIT', val);
+            } else {
+                availableCash -= val;
+                addHistoryEntry('WITHDRAWAL', val);
+            }
+            updateUI();
+
+            // Transform into Final Custom Receipt
+            document.getElementById('modal-title').innerText = "TRANSACTION SEALED";
+            procScreen.querySelector(".spinner").style.display = "none";
+            subTitle.innerText = "✓ CHANNELS CLEAR - SETTLED";
+            subTitle.style.color = "#0ecb81";
+            
+            logsBox.innerHTML = `
+                <div style="text-align:center; margin-top:5px; font-size:0.8rem; color:#eaecef;">
+                    <p style="border-bottom:1fr dashed #2b3139; padding-bottom:4px; margin-bottom:4px; letter-spacing:1px;">DAPADAP TERMINAL RECEIPT</p>
+                    <p>TYPE: <span style="color:#ffd700">${modalMode}</span></p>
+                    <p>TRANSFERRED: <span style="color:#0ecb81">$${val.toFixed(2)}</span></p>
+                    <p>STATUS: VERIFIED & CONFIRMED</p>
+                    <p style="font-size:0.65rem; color:#848e9c; margin-top:5px;">ID reference tracking code logged safely</p>
+                </div>
+            `;
+
+            const mainBtn = document.getElementById('main-modal-btn');
+            mainBtn.style.display = 'block';
+            mainBtn.innerText = "CLOSE TERMINAL";
+            mainBtn.setAttribute("onclick", "closeWalletModal()");
+            setTimeout(()=> { procScreen.querySelector(".spinner").style.display = "block"; }, 500);
+        }
+
+        const breakingPool = [
+            { text: "DAPADAP Strategic desks allocate substantial reserves towards crypto infrastructure.", impact: 0.025, asset: "BTC" },
+            { text: "Macro inflation benchmarks prompt standard reallocation curves back into metals indices.", impact: 0.018, asset: "GOLD" },
+            { text: "Logistical choke points reported near industrial assembly centers.", impact: -0.035, asset: "TSLA" }
+        ];
+        function generateNews() {
+            const ev = breakingPool[Math.floor(Math.random() * breakingPool.length)];
+            document.getElementById('news-banner').innerText = `⚡ BREAKING: ${ev.text}`;
+            assets[ev.asset].price *= (1 + ev.impact);
+        }
+
+        function openPosition(direction) {
+            const asset = assets[currentAsset];
+            const size = parseFloat(document.getElementById('size-input').value);
+            const leverage = parseInt(document.getElementById('leverage-input').value);
+            const tp = parseFloat(document.getElementById('tp-input').value) || null;
+            const sl = parseFloat(document.getElementById('sl-input').value) || null;
+
+            if(isNaN(size) || size <= 0) return alert("Verify parameters format.");
+
+            const marginRequired = (size * asset.price) / leverage;
+            if (availableCash < marginRequired) return alert("Margin error: Balance limits breached.");
+
+            availableCash -= marginRequired;
+            lockedMargin += marginRequired;
+
+            positions.push({
+                id: Date.now(), ticker: currentAsset, type: direction,
+                entryPrice: asset.price, size: size, leverage: leverage,
+                margin: marginRequired, tp: tp, sl: sl
+            });
+
+            document.getElementById('tp-input').value = '';
+            document.getElementById('sl-input').value = '';
+            updateUI();
+        }
+
+        function evaluateActivePositions() {
+            for(let i = positions.length - 1; i >= 0; i--) {
+                const pos = positions[i];
+                const currentPrice = assets[pos.ticker].price;
+                
+                let priceDiff = currentPrice - pos.entryPrice;
+                if(pos.type === 'SHORT') priceDiff = pos.entryPrice - currentPrice;
+
+                let pnlPercentage = (priceDiff / pos.entryPrice) * pos.leverage;
+                let activePnL = pos.margin * pnlPercentage;
+
+                if (pnlPercentage <= -1.0) {
+                    lockedMargin -= pos.margin;
+                    positions.splice(i, 1);
+                    alert(`🚨 Liquidation Target Hit on ${pos.ticker}!`);
+                    continue;
+                }
+                
+                if (pos.tp && ((pos.type === 'LONG' && currentPrice >= pos.tp) || (pos.type === 'SHORT' && currentPrice <= pos.tp))) {
+                    lockedMargin -= pos.margin;
+                    availableCash += (pos.margin + activePnL);
+                    positions.splice(i, 1);
+                    alert(`💰 Bracket Hit: Take Profit fulfilled on ${pos.ticker}!`);
+                    continue;
+                }
+
+                if (pos.sl && ((pos.type === 'LONG' && currentPrice <= pos.sl) || (pos.type === 'SHORT' && currentPrice >= pos.sl))) {
+                    lockedMargin -= pos.margin;
+                    availableCash += (pos.margin + activePnL);
+                    positions.splice(i, 1);
+                    alert(`📉 Protection Limit reached: Stop Loss processed for ${pos.ticker}.`);
+                    continue;
+                }
+            }
+        }
+
+        function closePosition(id) {
+            const index = positions.findIndex(p => p.id === id);
+            if(index === -1) return;
+            const pos = positions[index];
+            const currentPrice = assets[pos.ticker].price;
+
+            let diff = currentPrice - pos.entryPrice;
+            if(pos.type === 'SHORT') diff = pos.entryPrice - currentPrice;
+            let activePnL = pos.margin * ((diff / pos.entryPrice) * pos.leverage);
+            
+            lockedMargin -= pos.margin;
+            availableCash += (pos.margin + activePnL);
+            positions.splice(index, 1);
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('fiat-balance').innerText = availableCash.toFixed(2);
+            document.getElementById('locked-balance').innerText = lockedMargin.toFixed(2);
+            
+            const asset = assets[currentAsset];
+            const prEl = document.getElementById('live-price');
+            prEl.innerText = `$${asset.price.toFixed(2)}`;
+
+            const pct = ((asset.price - asset.initial) / asset.initial) * 100;
+            const chEl = document.getElementById('price-change');
+            chEl.className = pct >= 0 ? "up-color" : "down-color";
+            chEl.innerText = `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`;
+
+            const closes = asset.history.map(c => c.close);
+            document.getElementById('high-val').innerText = `$${Math.max(...closes).toFixed(2)}`;
+            document.getElementById('low-val').innerText = `$${Math.min(...closes).toFixed(2)}`;
+
+            const container = document.getElementById('positions-list');
+            container.innerHTML = '';
+
+            positions.forEach(pos => {
+                const curPrice = assets[pos.ticker].price;
+                let diff = curPrice - pos.entryPrice;
+                if(pos.type === 'SHORT') diff = pos.entryPrice - curPrice;
+                let profit = pos.margin * ((diff / pos.entryPrice) * pos.leverage);
+
+                container.innerHTML += `
+                    <div class="pos-card" style="border-left-color: ${pos.type==='LONG'?'#0ecb81':'#f6465d'}">
+                        <div class="pos-header">
+                            <span>${pos.ticker} (${pos.type} ${pos.leverage}x)</span>
+                            <span class="${profit>=0?'up-color':'down-color'}">PnL: $${profit.toFixed(2)}</span>
+                        </div>
+                        <div class="pos-details">
+                            <div>Entry: $${pos.entryPrice.toFixed(2)}</div>
+                            <div>Current: $${curPrice.toFixed(2)}</div>
+                            <div>Size: ${pos.size}</div>
+                            <button onclick="closePosition(${pos.id})" style="grid-column: span 2; margin-top:5px; background:#f6465d; border:none; color:white; border-radius:3px; padding:3px; font-weight:bold; cursor:pointer;">MARKET CLOSE</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function generateOrderBook() {
+            const basePrice = assets[currentAsset].price;
+            const bids = document.getElementById('bids-list');
+            const asks = document.getElementById('asks-list');
+            bids.innerHTML = ''; asks.innerHTML = '';
+
+            for(let i=1; i<=3; i++) {
+                let askPrice = basePrice * (1 + (i * 0.0012));
+                asks.innerHTML += `<div class="ob-row down-color"><span>$${askPrice.toFixed(2)}</span> <span style="color:#848e9c">${(Math.random()*2).toFixed(2)}</span></div>`;
+                
+                let bidPrice = basePrice * (1 - (i * 0.0012));
+                bids.innerHTML = `<div class="ob-row up-color"><span>$${bidPrice.toFixed(2)}</span> <span style="color:#848e9c">${(Math.random()*2).toFixed(2)}</span></div>` + bids.innerHTML;
+            }
+        }
+
+        function changeAsset() {
+            currentAsset = document.getElementById('asset-selector').value;
+            updateUI();
+            renderChart();
+        }
+
+        function renderChart() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const history = assets[currentAsset].history;
+            if(history.length === 0) return;
+
+            const highs = history.map(c => c.high);
+            const lows = history.map(c => c.low);
+            const max = Math.max(...highs);
+            const min = Math.min(...lows);
+            const range = max - min || 1;
+
+            const padding = 15;
+            const usableHeight = canvas.height - (padding * 2);
+            const candleCount = history.length;
+            const candleWidth = (canvas.width / candleCount) * 0.65;
+            const spaceWidth = (canvas.width / candleCount) * 0.35;
+
+            for(let i = 0; i < history.length; i++) {
+                const candle = history[i];
+                const isGreen = candle.close >= candle.open;
+                const color = isGreen ? "#0ecb81" : "#f6465d";
+
+                const x = (i * (canvas.width / candleCount)) + (spaceWidth / 2);
+                const yOpen = canvas.height - padding - ((candle.open - min) / range) * usableHeight;
+                const yClose = canvas.height - padding - ((candle.close - min) / range) * usableHeight;
+                const yHigh = canvas.height - padding - ((candle.high - min) / range) * usableHeight;
+                const yLow = canvas.height - padding - ((candle.low - min) / range) * usableHeight;
+
+                ctx.beginPath();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 1.5;
+                ctx.moveTo(x + (candleWidth / 2), yHigh);
+                ctx.lineTo(x + (candleWidth / 2), yLow);
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                const bodyHeight = Math.abs(yClose - yOpen) || 1.5;
+                const bodyY = Math.min(yOpen, yClose);
+                ctx.fillRect(x, bodyY, candleWidth, bodyHeight);
+            }
+        }
+
+        window.onload = () => {
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+            renderHistoryLog();
+            setInterval(tickSystem, 1000);
+        };
+    </script>
+</body>
+</html>
